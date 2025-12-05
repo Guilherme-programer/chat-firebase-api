@@ -1,0 +1,31 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Users Collection
+    match /users/{userId} {
+      // Qualquer pessoa autenticada pode ler perfis para exibição no chat
+      allow read;
+      // Somente o usuário autenticado pode criar/atualizar/deletar seu próprio perfil
+      allow create, update, delete: if request.auth.uid == userId;
+
+      // Validação de dados na criação
+      allow create: if request.resource.data.keys().hasAll(['username', 'email', 'avatarUrl']) &&
+                        request.resource.data.username is string &&
+                        request.resource.data.email == request.auth.token.email;
+    }
+
+    // Rooms Collection
+    match /rooms/{roomId} {
+      // Qualquer pessoa autenticada pode ler (listar) salas
+      allow read;
+      // Apenas usuários autenticados podem criar salas
+      allow create: if request.auth != null;
+      // Apenas o criador pode atualizar/deletar
+      allow update, delete: if request.auth.uid == resource.data.creatorId;
+
+      // Validação de estrutura
+      allow create: if request.resource.data.keys().hasAll(['name', 'creatorId', 'isPrivate', 'createdAt']) &&
+                        request.resource.data.creatorId == request.auth.uid;
+    }
+  }
+}

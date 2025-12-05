@@ -1,0 +1,44 @@
+{
+  "rules": {
+    // Acesso global só para autenticados
+    ".read": "auth != null",
+    ".write": "auth != null",
+
+    "messages": {
+      "$roomId": {
+        // Mensagens são visíveis para qualquer um na sala
+        ".read": "true",
+        // Apenas para mensagens individuais
+        "$messageId": {
+          "text": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length < 500"
+          },
+          "timestamp": {
+            ".validate": "newData.isNumber() && newData.val() <= now"
+          },
+          "userId": {
+            // O ID do usuário na mensagem deve ser o ID de quem está escrevendo
+            ".validate": "newData.isString() && newData.val() == auth.uid"
+          },
+          "$other": {
+            ".validate": "false"
+          }
+        }
+      }
+    },
+
+    "presence": {
+      "$userId": {
+        // Usuário só pode atualizar seu próprio status
+        ".write": "$userId === auth.uid",
+        ".validate": "newData.hasChildren(['status', 'last_online'])",
+        "status": {
+          ".validate": "newData.isString() && (newData.val() == 'online' || newData.val() == 'offline')"
+        },
+        "last_online": {
+          ".validate": "newData.isNumber() && newData.val() <= now"
+        }
+      }
+    }
+  }
+}
